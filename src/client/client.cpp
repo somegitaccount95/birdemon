@@ -1,5 +1,4 @@
-#include <emscripten/websocket.h>
-#include <emscripten/html5.h>
+#include <emscripten/websocket.h> 
 #include <emscripten.h>
 #include <raylib.h>
 #include <iostream>
@@ -14,6 +13,20 @@ float color_time = 0.0f;
 
 Rectangle rect = (Rectangle) {0, 0, 50, 50};
 
+EmscriptenWebSocketCreateAttributes websocketAttributes {
+    .url = "ws://127.0.0.1:6969",
+    .protocols = "binary",
+    .createOnMainThread = false
+};
+
+EMSCRIPTEN_WEBSOCKET_T ws = emscripten_websocket_new(&websocketAttributes);
+
+EM_BOOL onWsOpen(int eventType, const EmscriptenWebSocketOpenEvent *websocketEvent, void *userData) {
+    char message[] = "hello";
+    emscripten_websocket_send_binary(websocketEvent->socket, message, sizeof(message));
+    return EM_TRUE;
+}
+
 void sync_window_size(void)
 {
     if (emscripten_get_element_css_size("#canvas", &css_width, &css_height) == 0) {
@@ -26,11 +39,6 @@ void sync_window_size(void)
 }
 
 void mainloop(void) {
-
-    if (IsWindowResized()){
-        sync_window_size();
-    }
-
     BeginDrawing();
 
         ClearBackground(BLACK);
@@ -62,6 +70,16 @@ void mainloop(void) {
 
 int main(void)
 {
+
+    if (!ws) {
+        std::cout << "Failed to open websocket :(" << std::endl;
+    }
+
+    emscripten_websocket_set_onopen_callback(ws, nullptr, onWsOpen);
+
+    if (IsWindowResized()){
+        sync_window_size();
+    }
 
     SetConfigFlags(
         FLAG_WINDOW_RESIZABLE | 
