@@ -13,13 +13,7 @@ float color_time = 0.0f;
 
 Rectangle rect = (Rectangle) {0, 0, 50, 50};
 
-EmscriptenWebSocketCreateAttributes websocketAttributes {
-    .url = "ws://127.0.0.1:6969",
-    .protocols = "binary",
-    .createOnMainThread = false
-};
-
-EMSCRIPTEN_WEBSOCKET_T ws = emscripten_websocket_new(&websocketAttributes);
+EMSCRIPTEN_WEBSOCKET_T ws = NULL;
 
 EM_BOOL onWsOpen(int eventType, const EmscriptenWebSocketOpenEvent *websocketEvent, void *userData) {
     char message[] = "hello";
@@ -39,6 +33,11 @@ void sync_window_size(void)
 }
 
 void mainloop(void) {
+    
+    if (IsWindowResized()){
+        sync_window_size();
+    }
+
     BeginDrawing();
 
         ClearBackground(BLACK);
@@ -71,15 +70,19 @@ void mainloop(void) {
 int main(void)
 {
 
+    EmscriptenWebSocketCreateAttributes websocketAttributes {
+        .url = "ws://127.0.0.1:6969",
+        .protocols = "binary",
+        .createOnMainThread = false
+    };
+
+    ws = emscripten_websocket_new(&websocketAttributes);
+
     if (!ws) {
         std::cout << "Failed to open websocket :(" << std::endl;
     }
 
     emscripten_websocket_set_onopen_callback(ws, nullptr, onWsOpen);
-
-    if (IsWindowResized()){
-        sync_window_size();
-    }
 
     SetConfigFlags(
         FLAG_WINDOW_RESIZABLE | 
